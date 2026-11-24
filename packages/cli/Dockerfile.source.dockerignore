@@ -1,0 +1,15 @@
+# Ignore set for packages/cli/Dockerfile.source (build context = repo root).
+# Excludes heavy/local paths that are rebuilt or regenerated inside the image.
+.git
+.opencode
+.sst
+.turbo
+.wrangler
+node_modules
+**/node_modules
+**/dist
+**/.bun-cache
+**/.output
+**/.turbo
+**/.vite
+**/coverage

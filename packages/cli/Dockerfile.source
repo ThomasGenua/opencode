@@ -1,0 +1,49 @@
+# syntax=docker/dockerfile:1
+
+# Builds the linux-x64 musl CLI *on Linux*, so Bun bakes in Linux absolute paths instead of the
+# Windows paths that break a binary cross-compiled on a Windows host (createRequire fails at
+# startup inside the container). Build context is the REPO ROOT:
+#
+#   docker build --platform linux/amd64 -f packages/cli/Dockerfile.source -t suite-llm:local .
+#
+# The per-Dockerfile ignore file (packages/cli/Dockerfile.source.dockerignore) keeps the context
+# small by excluding node_modules, dist, .bun-cache, .git, and turbo caches.
+
+FROM oven/bun:1.4.4 AS build
+
+# git (a git dependency is resolved from GitHub) and ca-certificates (HTTPS) are needed by
+# `bun install`. Native modules ship prebuilt binaries, so no compiler toolchain is required.
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Version used for the "latest" channel build; keeps the build from needing git metadata (.git is
+# not in the context). Override with --build-arg OPENCODE_VERSION=<ver>.
+ARG OPENCODE_VERSION=2.4.1
+
+# Skip husky's .git hook install (there is no .git), and give the build script a real version so
+# it does not fall back to `git branch --show-current`.
+ENV HUSKY=0
+ENV OPENCODE_VERSION=${OPENCODE_VERSION}
+
+WORKDIR /src
+COPY . .
+
+# Frozen lockfile keeps the build reproducible; fall back to a plain install if this checkout's
+# lockfile is out of date.
+RUN bun install --frozen-lockfile || bun install
+
+WORKDIR /src/packages/cli
+RUN OPENCODE_TARGET=linux-x64-baseline-musl bun run build
+
+# Runtime stage mirrors packages/cli/Dockerfile (alpine + libgcc libstdc++ ripgrep), plus git and
+# ca-certificates for tools that shell out to git or HTTPS.
+FROM alpine AS final
+
+ARG BUN_RUNTIME_TRANSPILER_CACHE_PATH=0
+ENV BUN_RUNTIME_TRANSPILER_CACHE_PATH=${BUN_RUNTIME_TRANSPILER_CACHE_PATH}
+RUN apk add --no-cache libgcc libstdc++ ripgrep git ca-certificates
+
+COPY --from=build /src/packages/cli/dist/cli-linux-x64-baseline-musl/bin/opencode /usr/local/bin/opencode
+RUN ln -s opencode /usr/local/bin/opencode2 && ln -s opencode /usr/local/bin/suitellm \
+    && opencode --version && opencode2 --version && suitellm --version
+ENTRYPOINT ["opencode"]

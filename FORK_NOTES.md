@@ -94,6 +94,31 @@ code or test was changed here.
   `callbackUrl` webhook. The README includes an MCP tool description for Lumen Bot routines.
   See `infra/lumen-bridge/README.md`.
 
+### Linux musl Docker image (`packages/cli/Dockerfile.source`)
+
+The linux-x64 `baseline-musl` CLI binary **must be built on Linux**, not cross-compiled on this
+Windows host. Bun's cross-compile bakes the build machine's absolute paths into the binary, so a
+Windows-built Linux binary crashes at startup inside the container:
+
+```
+TypeError: The argument 'filename' must be a file URL object, file URL string, or absolute path
+string. Received 'C:\\srv\\lumen-stack\\suite-llm\\node_modules\\.bun\\…\\http.js' at createRequire
+```
+
+`packages/cli/Dockerfile.source` is a multi-stage build (build context = repo root) that compiles
+`linux-x64-baseline-musl` inside `oven/bun:1.4.4` (Debian glibc) and copies the result into the
+same Alpine runtime image as `packages/cli/Dockerfile`. It sets `OPENCODE_VERSION` (default `2.4.1`,
+matching the root `package.json`) as a build ARG so the build does not need `.git` metadata; a
+per-Dockerfile ignore file (`packages/cli/Dockerfile.source.dockerignore`) keeps the context small
+by excluding `node_modules`, `dist`, `.bun-cache`, `.git`, and turbo caches. Build it from the repo
+root with:
+
+```sh
+docker build --platform linux/amd64 -f packages/cli/Dockerfile.source -t suite-llm:local .
+```
+
+`packages/cli/Dockerfile` (which copies a prebuilt `dist/` binary) is left unchanged.
+
 ## Verification notes
 
 - Typecheck (`bun run typecheck`) passes in `packages/util`, `packages/cli`, `packages/tui`,
