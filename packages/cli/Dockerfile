@@ -12,5 +12,5 @@ COPY dist/cli-linux-arm64-musl/bin/opencode /usr/local/bin/opencode
 
 ARG TARGETARCH
 FROM build-${TARGETARCH}
-RUN ln -s opencode /usr/local/bin/opencode2 && opencode --version && opencode2 --version
+RUN ln -s opencode /usr/local/bin/opencode2 && ln -s opencode /usr/local/bin/suitellm && opencode --version && opencode2 --version && suitellm --version
 ENTRYPOINT ["opencode"]

@@ -1,12 +1,13 @@
 import path from "node:path"
+import { Brand } from "@opencode/util/brand"
 
 export type Channel = "local" | "dev" | "beta" | "prod"
 
 const appNames: Record<Channel, string> = {
-  local: "OpenCode Dev",
-  dev: "OpenCode Dev",
-  beta: "OpenCode Beta",
-  prod: "OpenCode",
+  local: `${Brand.productName} Dev`,
+  dev: `${Brand.productName} Dev`,
+  beta: `${Brand.productName} Beta`,
+  prod: Brand.productName,
 }
 
 const appIDs: Record<Channel, string> = {
@@ -24,7 +25,7 @@ const LOCAL_APP_USER_MODEL_ID = "ai.opencode.desktop.local"
 
 export function resolveIdentity(channel: Channel, packaged: boolean) {
   return {
-    appName: packaged ? appNames[channel] : "OpenCode Dev",
+    appName: packaged ? appNames[channel] : `${Brand.productName} Dev`,
     appID: packaged ? appIDs[channel] : "ai.opencode.desktop.dev",
     appUserModelID: packaged ? appIDs[channel] : LOCAL_APP_USER_MODEL_ID,
   }

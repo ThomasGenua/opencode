@@ -12,6 +12,7 @@ import { hasMcpClientTicketURL } from "@opencode/protocol/groups/mcp"
 import { isMachineLinkUpgrade } from "@opencode/protocol/groups/machine"
 import { isPairingConnectURL } from "@opencode/protocol/groups/server"
 import { Global } from "@opencode/util/global"
+import { Brand } from "@opencode/util/brand"
 import { Cause, Context, Effect, Exit, Latch, Layer, Option, Ref, Scope } from "effect"
 import { HttpMiddleware, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
 import { NetAddress } from "effect/net"
@@ -48,6 +49,11 @@ const errorResponseLogger = HttpMiddleware.make((app) =>
       response.status < 400 ? HttpMiddleware.withLoggerDisabled(Effect.void) : Effect.void,
     ),
   ),
+)
+
+// Identifies this server and its upstream on every response, for the Suite LLM rebrand.
+const serverIdentification = HttpMiddleware.make((app) =>
+  Effect.map(app, (response) => HttpServerResponse.setHeader(response, Brand.serverHeader, Brand.serverHeaderValue)),
 )
 
 export const start = Effect.fn("ServerProcess.start")(function* <E, R>(
@@ -89,6 +95,7 @@ export const start = Effect.fn("ServerProcess.start")(function* <E, R>(
         RequestSite.middleware(options),
         HttpMiddleware.compression(),
         HttpMiddleware.cors({ allowedOrigins: (origin) => isAllowedCorsOrigin(origin, options), maxAge: 86_400 }),
+        serverIdentification,
       ),
       errorResponseLogger,
     )

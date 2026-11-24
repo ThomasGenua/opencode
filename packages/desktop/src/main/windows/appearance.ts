@@ -1,5 +1,6 @@
 import { app, BrowserWindow, nativeImage, nativeTheme } from "electron"
 import type { DesktopZoomLevel } from "@opencode/app/desktop-menu"
+import { Brand } from "@opencode/util/brand"
 import type { Path } from "effect"
 import { type TitlebarTheme } from "../../shared/ipc-contract"
 import {
@@ -26,7 +27,7 @@ let backgroundColor: string | undefined
 
 export function windowAppearance(path: Path.Path, paths: DesktopPaths.Resolved) {
   return {
-    title: "OpenCode",
+    title: Brand.productName,
     icon: iconPath(path, paths),
     backgroundColor: backgroundColor ?? storedBackgroundColor(),
     ...platformFrame(tone(), storedZoomLevel()),

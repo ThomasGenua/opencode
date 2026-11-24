@@ -8,6 +8,9 @@
   </a>
 </p>
 <p align="center">The open source AI coding agent.</p>
+
+> **Suite LLM** is a thin-overlay modified distribution of [OpenCode](https://github.com/anomalyco/opencode)
+> (Copyright © anomalyco/sst contributors, MIT License). See [FORK_NOTES.md](FORK_NOTES.md).
 <p align="center">
   <a href="https://opencode.ai/discord"><img alt="Discord" src="https://img.shields.io/discord/1391832426048651334?style=flat-square&label=discord" /></a>
   <a href="https://www.npmjs.com/package/@opencode/cli"><img alt="npm" src="https://img.shields.io/npm/v/@opencode/cli?style=flat-square" /></a>

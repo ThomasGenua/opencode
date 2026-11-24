@@ -1,9 +1,10 @@
 export * as ServerFetch from "./fetch"
 
 import { Context, Effect, Layer } from "effect"
-import { HttpEffect, HttpMiddleware, HttpRouter, HttpServer } from "effect/http"
+import { HttpEffect, HttpMiddleware, HttpRouter, HttpServer, HttpServerResponse } from "effect/http"
 import { SessionRestart } from "@opencode/core/session/execution/restart"
 import type { LayerNode } from "@opencode/util/effect/layer-node"
+import { Brand } from "@opencode/util/brand"
 import { isAllowedCorsOrigin } from "./cors"
 import { RequestSite } from "./request-site"
 import { withoutParentSpan } from "./request-tracing"
@@ -53,6 +54,9 @@ export const make = Effect.fn("ServerFetch.make")(function* (options: ServerOpti
     .pipe(
       RequestSite.middleware(options),
       HttpMiddleware.cors({ allowedOrigins: (origin) => isAllowedCorsOrigin(origin, options), maxAge: 86_400 }),
+      HttpMiddleware.make((app) =>
+        Effect.map(app, (response) => HttpServerResponse.setHeader(response, Brand.serverHeader, Brand.serverHeaderValue)),
+      ),
       HttpEffect.toWebHandlerWith(context),
     )
 })
