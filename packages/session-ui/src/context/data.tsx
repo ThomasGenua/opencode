@@ -1,5 +1,8 @@
 import type {
+  ExperimentalMcpAppCallInput,
   FileDiffInfo,
+  McpAppCallResult,
+  McpResourceContent,
   SessionInfo,
   SessionStatus,
   ShellOutputInput,
@@ -11,7 +14,7 @@ import { PreloadMultiFileDiffResult } from "@pierre/diffs/ssr"
 export type SessionSummary = Pick<SessionInfo, "id" | "parentID" | "title" | "time">
 
 type ProviderCatalog = {
-  all: Map<string, { models: Record<string, { name: string; speed?: { base: string; id: string } }> }>
+  all: Map<string, { models: Record<string, { name: string }> }>
   default: {
     [key: string]: string
   }
@@ -60,6 +63,29 @@ export type ReadMediaUrlFn = (uri: string, mime: string, signal?: AbortSignal) =
 
 export type PeekMediaUrlFn = (uri: string, mime: string) => string | undefined
 
+/** A file in the result of a call in a Session, by the call's ID and the file's position in the call's content. */
+export type ToolFileInput = { sessionID: string; callID: string; index: number; mime: string }
+
+/** Reads tool-result files the host keeps without their bytes, one at a time as they show. */
+export type ToolFileSource = {
+  read: (input: ToolFileInput, signal?: AbortSignal) => Promise<string | undefined>
+  peek: (input: ToolFileInput) => string | undefined
+}
+
+/** Reads an MCP App's resources and calls its server's tools for the view a call shows. Views show only where it is given. */
+export type McpAppSource = {
+  read: (input: { sessionID: string; server: string; uri: string }, signal?: AbortSignal) => Promise<McpResourceContent>
+  call: (input: {
+    sessionID: string
+    server: string
+    name: string
+    arguments: NonNullable<ExperimentalMcpAppCallInput["arguments"]>
+  }) => Promise<McpAppCallResult>
+  openLink: (url: string) => void
+  /** The app's version, which views read in `hostInfo`. */
+  version: string
+}
+
 export const {
   use: useData,
   provider: DataProvider,
@@ -77,8 +103,12 @@ export const {
     turnDiff?: TurnDiffSource
     readMedia?: ReadMediaUrlFn
     peekMedia?: PeekMediaUrlFn
+    toolFile?: ToolFileSource
+    mcpApp?: McpAppSource
     onNavigateToSession?: NavigateToSessionFn
     onSessionHref?: SessionHrefFn
+    /** Resolved feature flags of the session's location, from the server's experimental flag endpoint. */
+    flags?: Readonly<Record<string, boolean>>
   }) => {
     return {
       get store() {
@@ -93,6 +123,13 @@ export const {
       get agents() {
         return props.agents ?? true
       },
+      get flags() {
+        return props.flags
+      },
+      /** Whether the server reports `key` on for the session's location; off when unknown. */
+      flag(key: string) {
+        return props.flags?.[key] === true
+      },
       navigateToSession: props.onNavigateToSession,
       sessionHref: props.onSessionHref,
       shellRunning: props.shellRunning,
@@ -102,6 +139,8 @@ export const {
       },
       readMedia: props.readMedia,
       peekMedia: props.peekMedia,
+      toolFile: props.toolFile,
+      mcpApp: props.mcpApp,
     }
   },
 })

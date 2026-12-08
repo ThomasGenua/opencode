@@ -1,4 +1,4 @@
-import { DataProvider, type TurnDiffInput } from "@opencode/session-ui/context"
+import { DataProvider, type McpAppSource, type ToolFileSource, type TurnDiffInput } from "@opencode/session-ui/context"
 import { MarkdownProvider, type ReadMarkdownImage } from "@opencode/session-ui/context/markdown"
 import { useNavigate, useParams } from "@solidjs/router"
 import { createEffect, createMemo, createSignal, on, onCleanup, untrack, type ParentProps } from "solid-js"
@@ -8,6 +8,7 @@ import type { ServerConnection } from "@/runtime/server/registry"
 import { sessionHref } from "@/shell/routes/session"
 import { useData } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
+import { usePlatform } from "@/runtime/platform/platform"
 import { formatServerError, isSessionNotFoundError } from "@/runtime/server/errors"
 import { findSessionTab, useTabs } from "@/shell/tabs/tabs"
 import { readLocalImage } from "@/runtime/server/image"
@@ -44,6 +45,7 @@ export function SessionUIProvider(
   const tabs = useTabs()
   const language = useLanguage()
   const settings = useSettings()
+  const platform = usePlatform()
   const directory = () => props.directory
 
   const readImage = createMemo<ReadMarkdownImage>(() => {
@@ -53,6 +55,25 @@ export function SessionUIProvider(
   })
 
   const href = (sessionID: string) => sessionHref(props.server, sessionID)
+
+  // The store keeps tool-result files without their bytes (`omitToolFileData`), so a tile reads its file again from
+  // the message its call is in.
+  const toolFile: ToolFileSource = {
+    peek: (input) => serverSDK.toolFiles.peek(input.callID, input.index),
+    read(input, signal) {
+      const messageID = data.session.message
+        .list(input.sessionID)
+        .findLast(
+          (message) =>
+            message.type === "assistant" &&
+            message.content.some((part) => part.type === "tool" && part.id === input.callID),
+        )?.id
+
+      if (!messageID) return Promise.resolve(undefined)
+
+      return serverSDK.toolFiles.load({ ...input, messageID }, signal)
+    },
+  }
 
   const origin = (): SessionNavigateOrigin => ({ server: props.server, sessionID: params.id })
   const [navigation, setNavigation] = createSignal(INITIAL_SESSION_UI_NAVIGATE_STATE)
@@ -177,7 +198,13 @@ export function SessionUIProvider(
       )
   }
 
-  createEffect(on(() => props.server, () => dispatchReferenceLookup({ type: "server.changed" }), { defer: true }))
+  createEffect(
+    on(
+      () => props.server,
+      () => dispatchReferenceLookup({ type: "server.changed" }),
+      { defer: true },
+    ),
+  )
   onCleanup(() => dispatchReferenceLookup({ type: "disposed" }))
 
   const sessionTitle = (id: string) => {
@@ -215,6 +242,23 @@ export function SessionUIProvider(
     }
   })
 
+  // The web app's CSP reaches the srcdoc frame a view loads in and blocks its inline scripts, so views show on desktop only.
+  const mcpApp = (): McpAppSource | undefined =>
+    platform.platform === "desktop"
+      ? {
+          read: (input, signal) =>
+            serverSDK.api.experimental.mcp.app
+              .resource({ ...input, location: { directory: directory() } }, { signal })
+              .then((result) => result.data),
+          call: (input) =>
+            serverSDK.api.experimental.mcp.app
+              .call({ ...input, location: { directory: directory() } })
+              .then((result) => result.data),
+          openLink: (url) => platform.openExternal(url),
+          version: platform.version ?? "unknown",
+        }
+      : undefined
+
   const sessionUIData = createMemo(() => ({
     provider: providers.ready()
       ? { all: providers.all(), default: providers.default(), connected: providers.connected().map((item) => item.id) }
@@ -238,10 +282,13 @@ export function SessionUIProvider(
         directory={directory()}
         sessionID={params.id}
         agents={settings.visibility.customAgents()}
+        flags={data.location.flags.list({ directory: directory() })}
         shellRunning={(id) => !!data.shell.get(id)}
         shellOutput={(input) => serverSDK.api.shell.output(input)}
         readMedia={(uri, mime, signal) => serverSDK.media.load(uri, mime, signal)}
         peekMedia={(uri, mime) => serverSDK.media.peek(uri, mime)}
+        toolFile={toolFile}
+        mcpApp={mcpApp()}
         turnDiff={turnDiff()}
         onNavigateToSession={navigateToSession}
         onSessionHref={href}
