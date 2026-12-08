@@ -11,6 +11,9 @@ kept deliberately small so it stays easy to merge with upstream.
   `origin/dev` / `upstream/dev`, and diff against `origin/dev`.
 - `origin` (`ThomasGenua/opencode`) was freshly forked from `upstream` on **2026-11-24**, so it has
   **no custom commits beyond upstream** — everything here starts from the upstream `dev` tip.
+- **Last sync:** `upstream/dev` at `3be14ff92f72e743a3675906c85561de2c33002b`
+  (`fix(cli-rs): guard recalled prompt images and diff image reads (#69213)`), merged on 2026-12-08,
+  1,028 commits after the base, on the branch `suite-llm-sync`.
 
 ## No Claude OpenCode fork
 
@@ -28,6 +31,14 @@ git merge upstream/dev
 Because the changes are intentionally small and isolated (a brand module, two template files, a
 few branding string swaps, and a standalone `infra/` service), merges should be trivial. If a
 merge conflicts, prefer upstream's version and re-apply the branding on top.
+
+The 2026-12-08 sync conflicted in two files. In `packages/desktop/electron-builder.config.ts`
+upstream replaced the dev channel's update feed with `updateFeed("dev")`; the resolution keeps that
+and the brand's product name. In `packages/server/src/fetch.ts` upstream moved the request chain into
+the exported `middleware`, which `workerd.ts` and the server tests use as well; the brand header now
+ends that chain, so the workerd host sends it too. `packages/server/src/process.ts` keeps its own
+`serverIdentification` step. After the merge the tree differs from `upstream/dev` in this fork's 28
+files only.
 
 ## Changes on `feat/suite-llm-rebrand`
 
