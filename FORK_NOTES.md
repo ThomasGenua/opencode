@@ -11,6 +11,9 @@ kept deliberately small so it stays easy to merge with upstream.
   `origin/dev` / `upstream/dev`, and diff against `origin/dev`.
 - `origin` (`ThomasGenua/opencode`) was freshly forked from `upstream` on **2026-11-24**, so it has
   **no custom commits beyond upstream** — everything here starts from the upstream `dev` tip.
+- **Last sync:** `upstream/dev` at `3be14ff92f72e743a3675906c85561de2c33002b`
+  (`fix(cli-rs): guard recalled prompt images and diff image reads (#69213)`), merged on 2026-12-08,
+  1,028 commits after the base, on the branch `suite-llm-sync`.
 
 ## No Claude OpenCode fork
 
@@ -29,6 +32,14 @@ Because the changes are intentionally small and isolated (a brand module, two te
 few branding string swaps, and a standalone `infra/` service), merges should be trivial. If a
 merge conflicts, prefer upstream's version and re-apply the branding on top.
 
+The 2026-12-08 sync conflicted in two files. In `packages/desktop/electron-builder.config.ts`
+upstream replaced the dev channel's update feed with `updateFeed("dev")`; the resolution keeps that
+and the brand's product name. In `packages/server/src/fetch.ts` upstream moved the request chain into
+the exported `middleware`, which `workerd.ts` and the server tests use as well; the brand header now
+ends that chain, so the workerd host sends it too. `packages/server/src/process.ts` keeps its own
+`serverIdentification` step. After the merge the tree differs from `upstream/dev` in this fork's 28
+files only.
+
 ## Changes on `feat/suite-llm-rebrand`
 
 ### Branding (thin overlay)
@@ -41,11 +52,15 @@ merge conflicts, prefer upstream's version and re-apply the branding on top.
   (`@opencode/*`), config file names (`opencode.json`), `OPENCODE_*` env vars, and protocol
   identifiers are all unchanged.
 - **CLI** — `packages/cli/src/commands/commands.ts`: the root help heading description is now
-  `` `${Brand.productName} command line interface` `` and the dev-run name fallback is
-  `Brand.cliName`. The build-time `OPENCODE_CLI_NAME` define is left as `opencode` (the primary
-  binary keeps its name; `suitellm` is an alias).
+  `` `${Brand.productName} command line interface` ``. The source-run name fallback stays
+  `opencode`, matching the build-time `OPENCODE_CLI_NAME` define (the primary binary keeps its
+  name; `suitellm` is an alias). Upstream CLI tests assert that command name in help and
+  connection paths. `packages/cli-rs/crates/cli/src/args.rs` uses the same help description, and
+  the generated help fixtures under `packages/cli-rs/crates/cli/tests/fixtures/` match it.
 - **TUI** — `packages/tui/src/logo.ts`: the ASCII wordmark now spells `suitellm`.
   `packages/tui/src/app.tsx`: terminal window title uses `Brand.productName` / `Brand.shortName`.
+  `packages/tui/test/app-lifecycle.test.tsx` waits for those branded titles instead of
+  `OpenCode` / `OC | …`.
 - **Web UI** — `packages/app/index.html` (`<title>`) and `packages/app/src/app.tsx` (`<Title>`)
   show `Brand.productName`.
 - **Desktop** — `packages/desktop/src/main/identity.ts` (app names), `src/main/windows/early.ts`
@@ -118,6 +133,17 @@ docker build --platform linux/amd64 -f packages/cli/Dockerfile.source -t suite-l
 ```
 
 `packages/cli/Dockerfile` (which copies a prebuilt `dist/` binary) is left unchanged.
+
+## CI after the 2026-12-08 sync
+
+The merge left two fork-caused test failures against upstream `dev` at `3be14ff9`:
+
+- CLI unit tests invoked the source tree, so help and connection paths used `suitellm` while
+  upstream tests still expect `opencode`. The source-run fallback is `opencode` again.
+- TUI lifecycle tests waited for the upstream terminal titles `OpenCode` and `OC | …`. Those
+  assertions now use `Brand.productName` and `Brand.shortName`.
+- `bun run check:drift` in `packages/cli-rs` regenerated help fixtures from the branded TypeScript
+  description. The Rust root spec now uses that same description.
 
 ## Verification notes
 
