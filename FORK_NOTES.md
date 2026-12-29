@@ -52,11 +52,14 @@ files only.
   (`@opencode/*`), config file names (`opencode.json`), `OPENCODE_*` env vars, and protocol
   identifiers are all unchanged.
 - **CLI** — `packages/cli/src/commands/commands.ts`: the root help heading description is now
-  `` `${Brand.productName} command line interface` `` and the dev-run name fallback is
-  `Brand.cliName`. The build-time `OPENCODE_CLI_NAME` define is left as `opencode` (the primary
-  binary keeps its name; `suitellm` is an alias).
+  `` `${Brand.productName} command line interface` ``. The source-run name fallback stays
+  `opencode`, matching the build-time `OPENCODE_CLI_NAME` define (the primary binary keeps its
+  name; `suitellm` is an alias). Upstream CLI tests assert that command name in help and
+  connection paths.
 - **TUI** — `packages/tui/src/logo.ts`: the ASCII wordmark now spells `suitellm`.
   `packages/tui/src/app.tsx`: terminal window title uses `Brand.productName` / `Brand.shortName`.
+  `packages/tui/test/app-lifecycle.test.tsx` waits for those branded titles instead of
+  `OpenCode` / `OC | …`.
 - **Web UI** — `packages/app/index.html` (`<title>`) and `packages/app/src/app.tsx` (`<Title>`)
   show `Brand.productName`.
 - **Desktop** — `packages/desktop/src/main/identity.ts` (app names), `src/main/windows/early.ts`
@@ -129,6 +132,15 @@ docker build --platform linux/amd64 -f packages/cli/Dockerfile.source -t suite-l
 ```
 
 `packages/cli/Dockerfile` (which copies a prebuilt `dist/` binary) is left unchanged.
+
+## CI after the 2026-12-08 sync
+
+The merge left two fork-caused test failures against upstream `dev` at `3be14ff9`:
+
+- CLI unit tests invoked the source tree, so help and connection paths used `suitellm` while
+  upstream tests still expect `opencode`. The source-run fallback is `opencode` again.
+- TUI lifecycle tests waited for the upstream terminal titles `OpenCode` and `OC | …`. Those
+  assertions now use `Brand.productName` and `Brand.shortName`.
 
 ## Verification notes
 
