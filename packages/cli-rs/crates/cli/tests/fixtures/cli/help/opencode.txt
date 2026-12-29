@@ -1,5 +1,5 @@
 [1mDESCRIPTION[0m
-  OpenCode command line interface
+  Suite LLM command line interface
 
 [1mUSAGE[0m
   [36mopencode <subcommand> [flags] [<directory>][0m

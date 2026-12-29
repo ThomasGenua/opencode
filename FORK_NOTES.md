@@ -55,7 +55,8 @@ files only.
   `` `${Brand.productName} command line interface` ``. The source-run name fallback stays
   `opencode`, matching the build-time `OPENCODE_CLI_NAME` define (the primary binary keeps its
   name; `suitellm` is an alias). Upstream CLI tests assert that command name in help and
-  connection paths.
+  connection paths. `packages/cli-rs/crates/cli/src/args.rs` uses the same help description, and
+  the generated help fixtures under `packages/cli-rs/crates/cli/tests/fixtures/` match it.
 - **TUI** — `packages/tui/src/logo.ts`: the ASCII wordmark now spells `suitellm`.
   `packages/tui/src/app.tsx`: terminal window title uses `Brand.productName` / `Brand.shortName`.
   `packages/tui/test/app-lifecycle.test.tsx` waits for those branded titles instead of
@@ -141,6 +142,8 @@ The merge left two fork-caused test failures against upstream `dev` at `3be14ff9
   upstream tests still expect `opencode`. The source-run fallback is `opencode` again.
 - TUI lifecycle tests waited for the upstream terminal titles `OpenCode` and `OC | …`. Those
   assertions now use `Brand.productName` and `Brand.shortName`.
+- `bun run check:drift` in `packages/cli-rs` regenerated help fixtures from the branded TypeScript
+  description. The Rust root spec now uses that same description.
 
 ## Verification notes
 

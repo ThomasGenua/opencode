@@ -311,7 +311,7 @@ const MCP_NAME: &str = "Name of the MCP server";
 const MACHINE_NAME: &str = "Name of the machine";
 const KEY: &str = "Service setting or env";
 
-pub static ROOT: Spec = Spec::new("opencode", "OpenCode command line interface")
+pub static ROOT: Spec = Spec::new("opencode", "Suite LLM command line interface")
     .globals(&[PRINT_LOGS])
     .params(&[
         Param::Flag(STANDALONE),
